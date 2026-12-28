@@ -38,6 +38,8 @@ const configMcpServerSchema = z.object({
 });
 
 export const pluginConfigSchema = z.object({
+  specVersion: z.enum(["1.0.0", "1.1.0"]).optional(),
+  "hooks-file": z.string().min(1).optional(),
   name: z
     .string()
     .min(1)
@@ -178,7 +180,19 @@ export function configToPortablePlugin(
     instructions = fs.readFileSync(instrPath, "utf-8");
   }
 
+  let hooksContent: string | undefined;
+  if (config["hooks-file"]) {
+    const base = fs.realpathSync(configDir);
+    const file = fs.realpathSync(path.resolve(base, config["hooks-file"]));
+    const relative = path.relative(base, file);
+    if (relative.startsWith("..") || path.isAbsolute(relative) || !fs.statSync(file).isFile()) {
+      throw new Error("hooks-file must be a regular file inside the config directory");
+    }
+    hooksContent = fs.readFileSync(file, "utf8");
+  }
   return {
+    specVersion: config.specVersion,
+    hooksContent,
     metadata,
     instructions,
     skills,

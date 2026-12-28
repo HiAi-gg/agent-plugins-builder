@@ -6,16 +6,20 @@ import * as path from 'node:path';
 export interface WriteMcpJsonOptions {
   servers: PortableMcpServer[];
   outputDir: string;
+  schemaUrl?: string;
 }
 
 export function writeMcpJson(options: WriteMcpJsonOptions): void {
   const { servers, outputDir } = options;
 
   const outputPath = path.join(outputDir, 'mcp.json');
-  fs.writeFileSync(outputPath, generateMcpJsonContent(servers), 'utf-8');
+  fs.writeFileSync(outputPath, generateMcpJsonContent(servers, options.schemaUrl), 'utf-8');
 }
 
-export function generateMcpJsonContent(servers: PortableMcpServer[]): string {
+export function generateMcpJsonContent(
+  servers: PortableMcpServer[],
+  schemaUrl = MCP_SCHEMA_URL
+): string {
   const mcpServers: Record<string, PortableMcpServer> = {};
   servers.forEach((server, index) => {
     // Use the server's _name if available, otherwise derive from command/url
@@ -25,7 +29,7 @@ export function generateMcpJsonContent(servers: PortableMcpServer[]): string {
   });
 
   const mcpJson = {
-    $schema: MCP_SCHEMA_URL,
+    $schema: schemaUrl,
     mcpServers,
   };
   return JSON.stringify(mcpJson, null, 2) + '\n';

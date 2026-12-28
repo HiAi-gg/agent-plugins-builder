@@ -2,7 +2,13 @@ import { Command, Option } from 'commander';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ZipArchive, TarArchive, type Archiver } from 'archiver';
-import { pluginJsonSchema, mcpJsonSchema, skillFrontmatterSchema } from '@agent-plugins-builder/core';
+import {
+  schemas11,
+  validator11,
+  pluginJsonSchema,
+  mcpJsonSchema,
+  skillFrontmatterSchema,
+} from '@agent-plugins-builder/core';
 
 interface ValidationResult {
   pluginJson?: Record<string, unknown>;
@@ -24,14 +30,24 @@ function validatePlugin(pluginPath: string): ValidationResult {
   } else {
     try {
       pluginJson = JSON.parse(fs.readFileSync(pluginJsonPath, 'utf-8'));
-      const result = pluginJsonSchema.safeParse(pluginJson);
-      if (!result.success) {
-        errors.push(`plugin.json validation failed:`);
-        result.error.issues.forEach((issue) => {
-          errors.push(`  - ${issue.path.join('.')}: ${issue.message}`);
-        });
+      if (pluginJson?.$schema === schemas11.plugin.$id) {
+        const validate = validator11('plugin');
+        if (!validate(pluginJson)) {
+          errors.push(
+            'plugin.json validation failed: ' +
+              validate.errors?.map((e) => e.instancePath + ' ' + e.message).join(', ')
+          );
+        }
       } else {
-        console.log('✓ plugin.json is valid');
+        const result = pluginJsonSchema.safeParse(pluginJson);
+        if (!result.success) {
+          errors.push(`plugin.json validation failed:`);
+          result.error.issues.forEach((issue) => {
+            errors.push(`  - ${issue.path.join('.')}: ${issue.message}`);
+          });
+        } else {
+          console.log('✓ plugin.json is valid');
+        }
       }
     } catch (error) {
       errors.push(`Failed to parse plugin.json: ${error}`);
@@ -43,34 +59,59 @@ function validatePlugin(pluginPath: string): ValidationResult {
   if (fs.existsSync(mcpJsonPath)) {
     try {
       const mcpJsonContent = JSON.parse(fs.readFileSync(mcpJsonPath, 'utf-8'));
-      const result = mcpJsonSchema.safeParse(mcpJsonContent);
-      if (!result.success) {
-        // Downgrade cwd issues to warnings: adapters normalize absolute cwd
-        // paths where possible, and a hand-written or pre-existing mcp.json
-        // with a non-conforming cwd should warn rather than block packaging.
-        const cwdIssues: string[] = [];
-        const otherIssues: string[] = [];
-        result.error.issues.forEach((issue) => {
-          const message = `${issue.path.join('.')}: ${issue.message}`;
-          if (issue.path.includes('cwd')) {
-            cwdIssues.push(message);
-          } else {
-            otherIssues.push(message);
-          }
-        });
-        if (otherIssues.length > 0) {
-          errors.push(`mcp.json validation failed:`);
-          otherIssues.forEach((message) => errors.push(`  - ${message}`));
-        }
-        if (cwdIssues.length > 0) {
-          warnings.push(`mcp.json cwd validation:`);
-          cwdIssues.forEach((message) => warnings.push(`  - ${message}`));
+      if (pluginJson?.$schema === schemas11.plugin.$id) {
+        const validate = validator11('mcp');
+        if (!validate(mcpJsonContent)) {
+          errors.push(
+            'mcp.json validation failed: ' +
+              validate.errors?.map((e) => e.instancePath + ' ' + e.message).join(', ')
+          );
         }
       } else {
-        console.log('✓ mcp.json is valid');
+        const result = mcpJsonSchema.safeParse(mcpJsonContent);
+        if (!result.success) {
+          // Downgrade cwd issues to warnings: adapters normalize absolute cwd
+          // paths where possible, and a hand-written or pre-existing mcp.json
+          // with a non-conforming cwd should warn rather than block packaging.
+          const cwdIssues: string[] = [];
+          const otherIssues: string[] = [];
+          result.error.issues.forEach((issue) => {
+            const message = `${issue.path.join('.')}: ${issue.message}`;
+            if (issue.path.includes('cwd')) {
+              cwdIssues.push(message);
+            } else {
+              otherIssues.push(message);
+            }
+          });
+          if (otherIssues.length > 0) {
+            errors.push(`mcp.json validation failed:`);
+            otherIssues.forEach((message) => errors.push(`  - ${message}`));
+          }
+          if (cwdIssues.length > 0) {
+            warnings.push(`mcp.json cwd validation:`);
+            cwdIssues.forEach((message) => warnings.push(`  - ${message}`));
+          }
+        } else {
+          console.log('✓ mcp.json is valid');
+        }
       }
     } catch (error) {
       errors.push(`Failed to parse mcp.json: ${error}`);
+    }
+  }
+
+  const hooksPath = path.join(pluginPath, 'hooks.json');
+  if (fs.readdirSync(pluginPath).includes('hooks.json')) {
+    try {
+      if (
+        pluginJson?.$schema !== schemas11.plugin.$id ||
+        !fs.lstatSync(hooksPath).isFile() ||
+        !validator11('hooks')(JSON.parse(fs.readFileSync(hooksPath, 'utf8')))
+      ) {
+        errors.push('hooks.json requires a matching 1.1.0 manifest and valid hook definitions');
+      }
+    } catch {
+      errors.push('Cannot parse hooks.json');
     }
   }
 
@@ -162,7 +203,7 @@ function writeArchive(
   archive: Archiver,
   destPath: string,
   pluginPath: string,
-  pluginName: string,
+  pluginName: string
 ): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const output = fs.createWriteStream(destPath);

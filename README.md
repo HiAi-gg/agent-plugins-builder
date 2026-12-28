@@ -18,8 +18,8 @@ Multiple AI coding agents — VS Code, Cursor, GitHub Copilot, ChatGPT/Codex, Cl
 
 - **Write once, use everywhere** — one plugin works in VS Code, Cursor, GitHub Copilot, ChatGPT/Codex, Claude Code, OpenCode, and Kiro.
 - **Migrate what you have** — convert existing Claude Code, Cursor, Codex, OpenCode, or VS Code/Copilot setups into portable plugins.
-- **Declarative and reproducible** — define a plugin in `plugin.yml`; Builder generates the full plugin directory. The 13 plugins in [HiAI's collection](https://github.com/HiAi-gg/agent-plugins) are built this way (see [The Collection](https://github.com/HiAi-gg/agent-plugins-builder#the-collection)).
-- **Spec-valid output** — generated plugins validate against the Agent Plugins v1.0.0 specification, and hand off to [Agent Plugin Doctor](https://github.com/HiAi-gg/agent-plugins-doctor) for deep validation and security auditing.
+- **Declarative and reproducible** — define a plugin in `plugin.yml`; Builder generates the full plugin directory. The 13 plugins in [HiAi's collection](https://github.com/HiAi-gg/agent-plugins) are built this way (see [The Collection](https://github.com/HiAi-gg/agent-plugins-builder#the-collection)).
+- **Portable output** — choose 1.0.0 or 1.1.0 in declarative configs and hand off to [Agent Plugin Doctor](https://github.com/HiAi-gg/agent-plugins-doctor) for deep validation and security auditing.
 
 ## Install
 
@@ -92,12 +92,12 @@ npx @hiai-gg/agent-plugins-builder@0.1.0 init --yes --name my-plugin
 npx @hiai-gg/agent-plugins-builder@0.1.0 package ./my-plugin
 
 # Hand off to Agent Plugin Doctor for deep validation and security auditing
-npx @hiai-gg/agent-plugins-doctor@0.0.6 check ./my-plugin
+npx @hiai-gg/agent-plugins-doctor@0.0.7 check ./my-plugin
 ```
 
 ## The Collection
 
-[HiAI's Agent Plugins collection](https://github.com/HiAi-gg/agent-plugins) ships **13 plugins** — github, agent-browser, context7, firecrawl, redis, sentry, supabase, figma, cloudflare, notion, docker, kubernetes, postgresql — all built with this CLI. Each plugin is generated from a declarative `plugin.yml`, and the collection's CI pins the exact Builder release that produced the checked-in artifacts, regenerates all 13 plugins, and fails on any drift — a concrete reproducibility check you can run locally:
+[HiAi's Agent Plugins collection](https://github.com/HiAi-gg/agent-plugins) ships **13 plugins** — github, agent-browser, context7, firecrawl, redis, sentry, supabase, figma, cloudflare, notion, docker, kubernetes, postgresql — all built with this CLI. Each plugin is generated from a declarative `plugin.yml`, and the collection's CI pins the exact Builder release that produced the checked-in artifacts, regenerates all 13 plugins, and fails on any drift — a concrete reproducibility check you can run locally:
 
 ```bash
 git clone https://github.com/HiAi-gg/agent-plugins.git
@@ -201,7 +201,30 @@ See [Migration Sources](https://github.com/HiAi-gg/agent-plugins-builder/blob/ma
 
 ## Standards
 
-This project targets the [Agent Plugins specification v1.0.0](https://agent-plugins.org/).
+Existing configs default to 1.0.0. To generate [1.1.0](https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.1.0.md), use the source build from this branch. Published Builder 0.1.0 and Doctor 0.0.7 only support 1.0.0.
+
+Create a plugin.yml with these settings:
+
+```yaml
+name: sample
+specVersion: "1.1.0"
+hooks-file: portable-hooks.json
+```
+
+Save this minimal portable-hooks.json next to plugin.yml:
+
+```json
+{"$schema":"https://agent-plugins.org/schemas/1.1.0/hooks.schema.json","hooks":{}}
+```
+
+From the repository root after installing dependencies:
+
+```sh
+bun packages/cli/bin/agent-plugins create --config plugin.yml --output ./sample
+bun packages/cli/bin/agent-plugins package ./sample --format zip
+```
+
+The hooks file is optional. Its real path must stay inside the config directory. Builder checks its schema locally and copies it verbatim to hooks.json. Packaging checks component versions without running handlers. Use the updated Doctor source build for 1.1.0.
 
 Agent Plugin Skills follow the [Agent Skills specification](https://agentskills.io/specification).
 
@@ -241,7 +264,7 @@ See [Architecture](https://github.com/HiAi-gg/agent-plugins-builder/blob/main/do
 
 ## Limitations
 
-- Targets Agent Plugins v1.0.0 only. Future spec versions are not yet supported.
+- Migration adapters continue to emit 1.0.0. The client matrix covers the 1.0.0 baseline only.
 - Client-specific hooks, custom agents, and lifecycle handlers are not migrated — they are reported in the migration summary.
 - Extension data is preserved opaquely but not validated.
 - No OAuth or credential management (by Agent Plugins spec design).
@@ -277,7 +300,7 @@ See [SECURITY.md](https://github.com/HiAi-gg/agent-plugins-builder/blob/main/SEC
 
 ## License
 
-[MIT](https://github.com/HiAi-gg/agent-plugins-builder/blob/main/LICENSE) — Copyright © 2026 HiAI
+[MIT](https://github.com/HiAi-gg/agent-plugins-builder/blob/main/LICENSE) — Copyright © 2026 HiAi
 
 ---
 

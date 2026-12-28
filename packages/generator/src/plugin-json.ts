@@ -6,13 +6,14 @@ import * as path from 'node:path';
 export interface WritePluginJsonOptions {
   metadata: PluginMetadata;
   outputDir: string;
+  schemaUrl?: string;
 }
 
 export function writePluginJson(options: WritePluginJsonOptions): void {
-  const { metadata, outputDir } = options;
+  const { metadata, outputDir, schemaUrl } = options;
 
   const pluginJson = {
-    $schema: PLUGIN_SCHEMA_URL,
+    $schema: schemaUrl ?? PLUGIN_SCHEMA_URL,
     ...metadata,
   };
 

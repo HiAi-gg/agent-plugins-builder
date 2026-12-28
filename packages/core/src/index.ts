@@ -16,3 +16,5 @@ export * from './config';
 export * from './path';
 export * from './env';
 export * from './normalize-cwd';
+
+export * from './v11';

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add opt-in 1.1.0 generation and static validation of portable hooks during packaging.
+
 ## [0.1.0] — 2026-09-03
 
 First `0.1.0` after the `0.0.1`–`0.0.9` line.

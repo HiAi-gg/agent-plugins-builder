@@ -1,4 +1,4 @@
-import type { PortablePlugin } from '@agent-plugins-builder/core';
+import { schemas11, validator11, type PortablePlugin } from '@agent-plugins-builder/core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { writePluginJson } from './plugin-json.ts';
@@ -44,6 +44,14 @@ export function generatePlugin(options: GeneratePluginOptions): GenerateResult {
     }
   }
 
+  const next = plugin.specVersion === '1.1.0';
+  if (plugin.hooksContent !== undefined) {
+    if (!next || !validator11('hooks')(JSON.parse(plugin.hooksContent))) {
+      throw new Error('hooks.json requires specVersion 1.1.0 and a valid portable hooks document');
+    }
+    filesCreated.push(path.join(outputDir, 'hooks.json'));
+  }
+
   // Create output directory
   if (!dryRun) {
     fs.mkdirSync(outputDir, { recursive: true });
@@ -54,7 +62,14 @@ export function generatePlugin(options: GeneratePluginOptions): GenerateResult {
   if (dryRun) {
     filesCreated.push(pluginJsonPath);
   } else {
-    writePluginJson({ metadata: plugin.metadata, outputDir });
+    writePluginJson({
+      metadata: plugin.metadata,
+      outputDir,
+      schemaUrl: next ? schemas11.plugin.$id : undefined,
+    });
+    if (plugin.hooksContent !== undefined) {
+      fs.writeFileSync(path.join(outputDir, 'hooks.json'), plugin.hooksContent, { flag: 'wx' });
+    }
     filesCreated.push(pluginJsonPath);
   }
 
@@ -64,7 +79,11 @@ export function generatePlugin(options: GeneratePluginOptions): GenerateResult {
     if (dryRun) {
       filesCreated.push(mcpJsonPath);
     } else {
-      writeMcpJson({ servers: plugin.mcpServers, outputDir });
+      writeMcpJson({
+        servers: plugin.mcpServers,
+        outputDir,
+        schemaUrl: next ? schemas11.mcp.$id : undefined,
+      });
       filesCreated.push(mcpJsonPath);
     }
   }
@@ -126,8 +145,7 @@ export function generatePlugin(options: GeneratePluginOptions): GenerateResult {
     if (dryRun) {
       filesCreated.push(licensePath);
     } else {
-      const holder =
-        plugin.metadata.author?.name || `${plugin.metadata.name} authors`;
+      const holder = plugin.metadata.author?.name || `${plugin.metadata.name} authors`;
       const year = new Date().getFullYear();
       fs.writeFileSync(licensePath, getLicenseText(licenseType, holder, year) + '\n', 'utf-8');
       filesCreated.push(licensePath);

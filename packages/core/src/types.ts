@@ -4,6 +4,8 @@
  */
 
 export interface PortablePlugin {
+  specVersion?: '1.0.0' | '1.1.0';
+  hooksContent?: string;
   metadata: PluginMetadata;
   instructions?: string; // AGENTS.md content
   skills: PortableSkill[];

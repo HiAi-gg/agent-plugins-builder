@@ -4,6 +4,7 @@
 
 | Version | Supported |
 |---|---|
+| 0.2.x (latest: 0.2.0) | ✅ Supported |
 | 0.1.x (latest: 0.1.0) | ✅ Supported |
 | 0.0.x (latest: 0.0.9) | ✅ Supported |
 

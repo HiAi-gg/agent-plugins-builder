@@ -29,8 +29,8 @@ npm install -g @hiai-gg/agent-plugins-builder
 bun install -g @hiai-gg/agent-plugins-builder
 
 # Or run without installing — pinned to the current release (npx or bunx)
-npx @hiai-gg/agent-plugins-builder@0.1.0 init
-bunx @hiai-gg/agent-plugins-builder@0.1.0 init
+npx @hiai-gg/agent-plugins-builder@0.2.0 init
+bunx @hiai-gg/agent-plugins-builder@0.2.0 init
 ```
 
 Once installed, the same commands run as `agent-plugins` (e.g. `agent-plugins init`).
@@ -39,13 +39,13 @@ Once installed, the same commands run as `agent-plugins` (e.g. `agent-plugins in
 
 ```bash
 # Interactive wizard — metadata, skills, MCP servers, README/LICENSE
-npx @hiai-gg/agent-plugins-builder@0.1.0 init
+npx @hiai-gg/agent-plugins-builder@0.2.0 init
 
 # From a declarative config file (supports skills, MCP, metadata, README, LICENSE)
-npx @hiai-gg/agent-plugins-builder@0.1.0 create --config plugin.yml --output ./my-plugin
+npx @hiai-gg/agent-plugins-builder@0.2.0 create --config plugin.yml --output ./my-plugin
 
 # From flags — combine skills and MCP in one plugin
-npx @hiai-gg/agent-plugins-builder@0.1.0 create --name project-memory \
+npx @hiai-gg/agent-plugins-builder@0.2.0 create --name project-memory \
   --skill create-plan --skill report-progress \
   --mcp-type stdio --mcp-command "node server.js" --mcp-name my-server \
   --version 0.1.0 --author-name "Jane Doe" --license MIT
@@ -79,17 +79,17 @@ license-file: MIT
 
 ```bash
 # Migrate from an existing agent setup
-npx @hiai-gg/agent-plugins-builder@0.1.0 migrate ./my-project --from claude
+npx @hiai-gg/agent-plugins-builder@0.2.0 migrate ./my-project --from claude
 
 # Non-interactive / CI creation
-npx @hiai-gg/agent-plugins-builder@0.1.0 init --yes --name my-plugin
+npx @hiai-gg/agent-plugins-builder@0.2.0 init --yes --name my-plugin
 ```
 
 ## Validate
 
 ```bash
 # Validate and package as an archive
-npx @hiai-gg/agent-plugins-builder@0.1.0 package ./my-plugin
+npx @hiai-gg/agent-plugins-builder@0.2.0 package ./my-plugin
 
 # Hand off to Agent Plugin Doctor for deep validation and security auditing
 npx @hiai-gg/agent-plugins-doctor@0.0.8 check ./my-plugin
@@ -201,7 +201,7 @@ See [Migration Sources](https://github.com/HiAi-gg/agent-plugins-builder/blob/ma
 
 ## Standards
 
-Existing configs default to 1.0.0. To generate [1.1.0](https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.1.0.md), use Builder from the `main` branch. Published Builder 0.1.0 only supports 1.0.0.
+Existing configs default to 1.0.0. To generate [1.1.0](https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.1.0.md), set `specVersion`. This needs Builder 0.2.0 or later.
 
 Create a plugin.yml with these settings:
 
@@ -217,11 +217,11 @@ Save this minimal portable-hooks.json next to plugin.yml:
 {"$schema":"https://agent-plugins.org/schemas/1.1.0/hooks.schema.json","hooks":{}}
 ```
 
-From the repository root after installing dependencies:
+Then create and package the plugin:
 
 ```sh
-bun packages/cli/bin/agent-plugins create --config plugin.yml --output ./sample
-bun packages/cli/bin/agent-plugins package ./sample --format zip
+npx @hiai-gg/agent-plugins-builder@0.2.0 create --config plugin.yml --output ./sample
+npx @hiai-gg/agent-plugins-builder@0.2.0 package ./sample --format zip
 ```
 
 The hooks file is optional. Its real path must stay inside the config directory. Builder checks its schema locally and copies it verbatim to hooks.json. Packaging checks component versions without running handlers. Doctor 0.0.8 and later check 1.1.0.

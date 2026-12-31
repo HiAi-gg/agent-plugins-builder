@@ -7,7 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Add opt-in 1.1.0 generation and static validation of portable hooks during packaging.
+## [0.2.0] — 2026-12-31
+
+### Added
+
+- Generate Agent Plugins 1.1.0 with `specVersion: "1.1.0"` in `plugin.yml`. Without it, plugins are still generated for 1.0.0.
+- `hooks-file` copies a portable hooks file into a 1.1.0 plugin as `hooks.json`.
+- `package` checks 1.1.0 plugins against the official schemas, including `hooks.json`. It does not run any hook.
+
+### Changed
+
+- `package` warns when a 1.0.0 plugin has a `hooks.json`, because 1.0.0 has no hooks. The file is still packaged.
+
+### Known issues
+
+- `create` ignores `--force` ([#2](https://github.com/HiAi-gg/agent-plugins-builder/issues/2)). Use an empty output folder.
 
 ## [0.1.0] — 2026-09-03
 

@@ -1,18 +1,14 @@
 import { Command } from "commander";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  writePluginJson,
-  writeSkills,
-  writeMcpJson,
-  generatePlugin,
-} from "@agent-plugins-builder/generator";
+import { generatePlugin } from "@agent-plugins-builder/generator";
 import {
   parseConfigFile,
   configToPortablePlugin,
 } from "@agent-plugins-builder/core";
 import type {
   PluginMetadata,
+  PortablePlugin,
   PortableSkill,
   PortableMcpServer,
 } from "@agent-plugins-builder/core";
@@ -128,7 +124,12 @@ export const createCommand = new Command("create")
       const config = parseConfigFile(configPath);
       const plugin = configToPortablePlugin(config, configDir);
 
-      const result = generatePlugin({ plugin, outputDir, dryRun });
+      const result = generatePlugin({
+        plugin,
+        outputDir,
+        dryRun,
+        force: opts.force,
+      });
       if (dryRun) {
         console.log("\nDry run - would create:");
         result.filesCreated.forEach((file) => console.log(`  ${file}`));
@@ -220,34 +221,26 @@ export const createCommand = new Command("create")
       });
     }
 
-    if (!dryRun) {
-      // Create output directory
-      fs.mkdirSync(outputDir, { recursive: true });
+    const plugin: PortablePlugin = {
+      metadata,
+      skills,
+      mcpServers,
+      extensions: [],
+      sourceArtifacts: [],
+      migrationWarnings: [],
+    };
 
-      // Write files
-      writePluginJson({ metadata, outputDir });
+    const result = generatePlugin({
+      plugin,
+      outputDir,
+      dryRun,
+      force: opts.force,
+    });
 
-      if (skills.length > 0) {
-        writeSkills({ skills, outputDir });
-      }
-
-      if (mcpServers.length > 0) {
-        writeMcpJson({ servers: mcpServers, outputDir });
-      }
-
-      console.log(`✓ Created Agent Plugin in ${outputDir}`);
-    } else {
+    if (dryRun) {
       console.log("\nDry run - would create:");
-      console.log(`  ${path.join(outputDir, "plugin.json")}`);
-      if (skills.length > 0) {
-        skills.forEach((s) =>
-          console.log(
-            `  ${path.join(outputDir, "skills", s.name, "SKILL.md")}`,
-          ),
-        );
-      }
-      if (mcpServers.length > 0) {
-        console.log(`  ${path.join(outputDir, "mcp.json")}`);
-      }
+      result.filesCreated.forEach((file) => console.log(`  ${file}`));
+    } else {
+      console.log(`✓ Created Agent Plugin in ${outputDir}`);
     }
   });

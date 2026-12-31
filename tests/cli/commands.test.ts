@@ -1,5 +1,5 @@
 import { describe, test, expect, afterAll } from 'bun:test';
-import { execSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -12,6 +12,13 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-plugins-cli-'));
 afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
+
+function runCli(args: string[]) {
+  return spawnSync('bun', ['packages/cli/bin/agent-plugins', ...args], {
+    encoding: 'utf-8',
+    cwd: projectRoot,
+  });
+}
 
 describe('CLI commands', () => {
   test('init --yes creates plugin with defaults', () => {
@@ -399,5 +406,129 @@ license-file: MIT
       expect(err.stderr).toContain('Config file not found');
       expect(err.stderr).not.toContain('at Object'); // No stack trace
     }
+  });
+
+  test('create refuses a non-empty output directory without --force', () => {
+    const outputDir = path.join(tmpDir, 'create-nonempty-noforce');
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, 'notes.txt'), 'keep me');
+    const stale = '{"name":"stale"}\n';
+    fs.writeFileSync(path.join(outputDir, 'plugin.json'), stale);
+
+    const result = runCli([
+      'create',
+      '--name',
+      'new-plugin',
+      '--output',
+      outputDir,
+    ]);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('not empty');
+    expect(fs.readFileSync(path.join(outputDir, 'plugin.json'), 'utf-8')).toBe(stale);
+    expect(fs.readFileSync(path.join(outputDir, 'notes.txt'), 'utf-8')).toBe('keep me');
+    expect(fs.existsSync(path.join(outputDir, 'skills'))).toBe(false);
+  });
+
+  test('create --force overwrites generated files and keeps unrelated files', () => {
+    const outputDir = path.join(tmpDir, 'create-nonempty-force');
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, 'notes.txt'), 'keep me');
+    fs.writeFileSync(path.join(outputDir, 'plugin.json'), '{"name":"stale"}\n');
+
+    const result = runCli([
+      'create',
+      '--name',
+      'new-plugin',
+      '--output',
+      outputDir,
+      '--force',
+    ]);
+
+    expect(result.status).toBe(0);
+    const pluginJson = JSON.parse(
+      fs.readFileSync(path.join(outputDir, 'plugin.json'), 'utf-8'),
+    );
+    expect(pluginJson.name).toBe('new-plugin');
+    expect(fs.readFileSync(path.join(outputDir, 'notes.txt'), 'utf-8')).toBe('keep me');
+  });
+
+  test('create --config refuses non-empty without --force and overwrites with --force', () => {
+    const configDir = path.join(tmpDir, 'create-config-force');
+    fs.mkdirSync(configDir, { recursive: true });
+    const configPath = path.join(configDir, 'plugin.yml');
+    fs.writeFileSync(
+      configPath,
+      `name: config-force-plugin
+version: 0.1.0
+description: A plugin from config
+license: MIT
+skills:
+  - name: config-skill
+    description: A skill from config
+    body: |
+      # Config Skill
+readme: true
+license-file: MIT
+`,
+      'utf-8',
+    );
+    const outputDir = path.join(configDir, 'out');
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, 'notes.txt'), 'keep me');
+    fs.writeFileSync(path.join(outputDir, 'plugin.json'), '{"name":"stale"}\n');
+
+    const refused = runCli(['create', '--config', configPath, '--output', outputDir]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain('not empty');
+    expect(fs.readFileSync(path.join(outputDir, 'plugin.json'), 'utf-8')).toContain('stale');
+
+    // The global flag is also accepted before the subcommand name.
+    const forced = runCli(['--force', 'create', '--config', configPath, '--output', outputDir]);
+    expect(forced.status).toBe(0);
+    const pluginJson = JSON.parse(
+      fs.readFileSync(path.join(outputDir, 'plugin.json'), 'utf-8'),
+    );
+    expect(pluginJson.name).toBe('config-force-plugin');
+    expect(fs.existsSync(path.join(outputDir, 'skills', 'config-skill', 'SKILL.md'))).toBe(true);
+    expect(fs.readFileSync(path.join(outputDir, 'notes.txt'), 'utf-8')).toBe('keep me');
+  });
+
+  test('init --config honors --force for a non-empty output directory', () => {
+    const configDir = path.join(tmpDir, 'init-config-force');
+    fs.mkdirSync(configDir, { recursive: true });
+    const configPath = path.join(configDir, 'plugin.yml');
+    fs.writeFileSync(
+      configPath,
+      `name: init-force-plugin
+version: 0.1.0
+description: A plugin from config
+license: MIT
+skills:
+  - name: init-skill
+    description: A skill from config
+    body: |
+      # Init Skill
+readme: true
+license-file: MIT
+`,
+      'utf-8',
+    );
+    const outputDir = path.join(configDir, 'out');
+    fs.mkdirSync(outputDir, { recursive: true });
+    fs.writeFileSync(path.join(outputDir, 'notes.txt'), 'keep me');
+    fs.writeFileSync(path.join(outputDir, 'plugin.json'), '{"name":"stale"}\n');
+
+    const refused = runCli(['init', '--config', configPath, outputDir]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain('not empty');
+
+    const forced = runCli(['init', '--config', configPath, outputDir, '--force']);
+    expect(forced.status).toBe(0);
+    const pluginJson = JSON.parse(
+      fs.readFileSync(path.join(outputDir, 'plugin.json'), 'utf-8'),
+    );
+    expect(pluginJson.name).toBe('init-force-plugin');
+    expect(fs.readFileSync(path.join(outputDir, 'notes.txt'), 'utf-8')).toBe('keep me');
   });
 });

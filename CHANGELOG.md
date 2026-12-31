@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `create` honors `--force` for both config files and flags, refuses a non-empty output directory without it, and leaves unrelated files in place. `init --config` also honors `--force` ([#2](https://github.com/HiAi-gg/agent-plugins-builder/issues/2)).
+
 ## [0.2.0] — 2026-12-31
 
 ### Added

@@ -469,7 +469,12 @@ export const initCommand = new Command('init')
         const config = parseConfigFile(configPath);
         const plugin = configToPortablePlugin(config, path.dirname(configPath));
         const outputDir = path.resolve(directory || `./${config.name}`);
-        const result = generatePlugin({ plugin, outputDir, dryRun });
+        const result = generatePlugin({
+          plugin,
+          outputDir,
+          dryRun,
+          force: opts.force,
+        });
         if (dryRun) {
           console.log('\nDry run - would create:');
           result.filesCreated.forEach((file) => {

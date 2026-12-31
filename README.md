@@ -92,7 +92,7 @@ npx @hiai-gg/agent-plugins-builder@0.1.0 init --yes --name my-plugin
 npx @hiai-gg/agent-plugins-builder@0.1.0 package ./my-plugin
 
 # Hand off to Agent Plugin Doctor for deep validation and security auditing
-npx @hiai-gg/agent-plugins-doctor@0.0.7 check ./my-plugin
+npx @hiai-gg/agent-plugins-doctor@0.0.8 check ./my-plugin
 ```
 
 ## The Collection
@@ -201,7 +201,7 @@ See [Migration Sources](https://github.com/HiAi-gg/agent-plugins-builder/blob/ma
 
 ## Standards
 
-Existing configs default to 1.0.0. To generate [1.1.0](https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.1.0.md), use the source build from this branch. Published Builder 0.1.0 and Doctor 0.0.7 only support 1.0.0.
+Existing configs default to 1.0.0. To generate [1.1.0](https://github.com/agentplugins/agent-plugins-spec/blob/main/spec/1.1.0.md), use Builder from the `main` branch. Published Builder 0.1.0 only supports 1.0.0.
 
 Create a plugin.yml with these settings:
 
@@ -224,7 +224,7 @@ bun packages/cli/bin/agent-plugins create --config plugin.yml --output ./sample
 bun packages/cli/bin/agent-plugins package ./sample --format zip
 ```
 
-The hooks file is optional. Its real path must stay inside the config directory. Builder checks its schema locally and copies it verbatim to hooks.json. Packaging checks component versions without running handlers. Use the updated Doctor source build for 1.1.0.
+The hooks file is optional. Its real path must stay inside the config directory. Builder checks its schema locally and copies it verbatim to hooks.json. Packaging checks component versions without running handlers. Doctor 0.0.8 and later check 1.1.0.
 
 Agent Plugin Skills follow the [Agent Skills specification](https://agentskills.io/specification).
 

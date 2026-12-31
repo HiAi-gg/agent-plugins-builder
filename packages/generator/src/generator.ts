@@ -68,7 +68,9 @@ export function generatePlugin(options: GeneratePluginOptions): GenerateResult {
       schemaUrl: next ? schemas11.plugin.$id : undefined,
     });
     if (plugin.hooksContent !== undefined) {
-      fs.writeFileSync(path.join(outputDir, 'hooks.json'), plugin.hooksContent, { flag: 'wx' });
+      fs.writeFileSync(path.join(outputDir, 'hooks.json'), plugin.hooksContent, {
+        flag: force ? 'w' : 'wx',
+      });
     }
     filesCreated.push(pluginJsonPath);
   }

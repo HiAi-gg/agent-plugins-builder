@@ -10,7 +10,7 @@
         "@agent-plugins-builder/generator": "workspace:*",
         "@agent-plugins-builder/sources": "workspace:*",
         "@eslint/js": "^10.0.1",
-        "@hiai-gg/agent-plugins-doctor": "0.0.7",
+        "@hiai-gg/agent-plugins-doctor": "0.0.8",
         "@types/bun": "^1.1.0",
         "@typescript-eslint/eslint-plugin": "^8.66.0",
         "@typescript-eslint/parser": "^8.66.0",
@@ -98,7 +98,7 @@
 
     "@hiai-gg/agent-plugins-builder": ["@hiai-gg/agent-plugins-builder@workspace:packages/npm"],
 
-    "@hiai-gg/agent-plugins-doctor": ["@hiai-gg/agent-plugins-doctor@0.0.7", "", { "peerDependencies": { "commander": "^13.0.0" }, "bin": { "agent-plugins-doctor": "bin/cli.js" } }, "sha512-3kshBedhpzqz8kee28eX3fEAXk7fGrY3bfG7Wf4eig24wj7YCALRxqGU+0EbwIKFSrkuSecF2yK/AFwr1hBOrg=="],
+    "@hiai-gg/agent-plugins-doctor": ["@hiai-gg/agent-plugins-doctor@0.0.8", "", { "peerDependencies": { "commander": "^13.0.0" }, "bin": { "agent-plugins-doctor": "bin/cli.js" } }, "sha512-xm2u475pelbH9nKhbl8hAyitM9a2MDw/1xVMjKTrqI1c+xXRuwF653qWChidNc2EU+GBoe96tz5IfXZHp6pAHg=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

@@ -103,12 +103,14 @@ function validatePlugin(pluginPath: string): ValidationResult {
   const hooksPath = path.join(pluginPath, 'hooks.json');
   if (fs.readdirSync(pluginPath).includes('hooks.json')) {
     try {
-      if (
-        pluginJson?.$schema !== schemas11.plugin.$id ||
+      if (pluginJson?.$schema !== schemas11.plugin.$id) {
+        // 1.0.0 has no hooks component, so the file is packaged but means nothing there.
+        warnings.push('hooks.json is not part of 1.0.0 and is packaged as an ordinary file');
+      } else if (
         !fs.lstatSync(hooksPath).isFile() ||
         !validator11('hooks')(JSON.parse(fs.readFileSync(hooksPath, 'utf8')))
       ) {
-        errors.push('hooks.json requires a matching 1.1.0 manifest and valid hook definitions');
+        errors.push('hooks.json is not a valid 1.1.0 hooks file');
       }
     } catch {
       errors.push('Cannot parse hooks.json');
